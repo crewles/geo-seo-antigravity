@@ -363,12 +363,37 @@ print_info "Verifying installation..."
 SKILL_COUNT="$(find "${INSTALL_DIR}/skills" -mindepth 2 -maxdepth 2 -name SKILL.md | wc -l | tr -d ' ')"
 AGENT_COUNT="$(find "${INSTALL_DIR}/agents" -maxdepth 1 -name '*.md' | wc -l | tr -d ' ')"
 
-[ -f "${INSTALL_DIR}/plugin.json" ] && print_success "plugin.json present" || { print_error "plugin.json missing"; exit 1; }
-[ "$SKILL_COUNT" -ge 16 ] && print_success "${SKILL_COUNT} skills installed" || { print_error "Expected 16 skills, found ${SKILL_COUNT}"; exit 1; }
-[ "$AGENT_COUNT" -ge 5 ] && print_success "${AGENT_COUNT} subagents installed" || { print_error "Expected 5 agents, found ${AGENT_COUNT}"; exit 1; }
-[ -f "${INSTALL_DIR}/templates/geo-report-template.html" ] && print_success "Report templates installed" || { print_error "Report templates missing"; exit 1; }
+if [ -f "${INSTALL_DIR}/plugin.json" ]; then
+    print_success "plugin.json present"
+else
+    print_error "plugin.json missing"
+    exit 1
+fi
+if [ "$SKILL_COUNT" -ge 16 ]; then
+    print_success "${SKILL_COUNT} skills installed"
+else
+    print_error "Expected 16 skills, found ${SKILL_COUNT}"
+    exit 1
+fi
+if [ "$AGENT_COUNT" -ge 5 ]; then
+    print_success "${AGENT_COUNT} subagents installed"
+else
+    print_error "Expected 5 agents, found ${AGENT_COUNT}"
+    exit 1
+fi
+if [ -f "${INSTALL_DIR}/templates/geo-report-template.html" ]; then
+    print_success "Report templates installed"
+else
+    print_error "Report templates missing"
+    exit 1
+fi
 if [ "$NO_VENV" = false ]; then
-    [ -x "$VENV_PY" ] && print_success "Isolated venv Python executable" || { print_error "venv interpreter missing"; exit 1; }
+    if [ -x "$VENV_PY" ]; then
+        print_success "Isolated venv Python executable"
+    else
+        print_error "venv interpreter missing"
+        exit 1
+    fi
 fi
 
 if [ "$INSTALL_DIR" != "$DEFAULT_INSTALL_DIR" ]; then
