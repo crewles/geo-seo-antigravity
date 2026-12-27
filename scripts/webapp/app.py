@@ -243,4 +243,4 @@ def download_pdf(pid):
 
 if __name__ == "__main__":
     debug = os.environ.get("FLASK_DEBUG", "false").lower() == "true"
-    app.run(debug=debug, port=5050)
+    app.run(host="127.0.0.1", port=5050, debug=debug)

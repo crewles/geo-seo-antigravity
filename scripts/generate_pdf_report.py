@@ -286,6 +286,11 @@ def render_pdf(html_path: Path, pdf_path: Path, wait_ms: int = 1000) -> None:
         try:
             browser = p.chromium.launch(args=["--disable-gpu"], **base_kwargs)
         except Exception:
+            print(
+                "Note: Chromium sandbox unavailable in this environment; "
+                "falling back to --no-sandbox (offline route blocking remains active).",
+                file=sys.stderr,
+            )
             browser = p.chromium.launch(
                 args=["--no-sandbox", "--disable-gpu"], **base_kwargs
             )

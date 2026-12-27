@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import json
+import os
 import pathlib
 import re
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -242,6 +244,73 @@ class TestFetchAndScorers(unittest.TestCase):
 
     def test_crm_dashboard_handles_missing_keys(self) -> None:
         crm_dashboard.view_prospect_detail([{"id": "P-99", "audit_file": "~/nonexistent-test-audit.md"}], "P-99")
+
+
+class TestSupplyChainAndTransparencyInvariants(unittest.TestCase):
+    def test_no_hooks_mcp_or_sidecars(self) -> None:
+        self.assertFalse((REPO_ROOT / "hooks.json").exists())
+        self.assertFalse((REPO_ROOT / "mcp_config.json").exists())
+        self.assertFalse((REPO_ROOT / "sidecars").exists())
+        self.assertFalse((REPO_ROOT / "sidecars.json").exists())
+
+    def test_no_dangerous_calls_and_explicit_localhost_bind(self) -> None:
+        py_files = list(SCRIPTS_DIR.rglob("*.py")) + list((REPO_ROOT / "white-label").rglob("*.py"))
+        forbidden = (
+            (re.compile(r"\beval\s*\("), "eval("),
+            (re.compile(r"\bexec\s*\("), "exec("),
+            (re.compile(r"\bos\.system\s*\("), "os.system("),
+            (re.compile(r"\bshell\s*=\s*True\b"), "shell=True"),
+            (re.compile(r"\b0\.0\.0\.0\b"), "0.0.0.0"),
+        )
+        for py_file in py_files:
+            content = py_file.read_text(encoding="utf-8")
+            for pattern, label in forbidden:
+                self.assertIsNone(
+                    pattern.search(content),
+                    f"Forbidden pattern {label} found in {py_file}",
+                )
+
+        app_text = (WEBAPP_DIR / "app.py").read_text(encoding="utf-8")
+        self.assertIn('host="127.0.0.1"', app_text)
+
+    def test_install_dry_run_creates_nothing(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            target = pathlib.Path(td) / "should-not-exist"
+            env = {**os.environ, "GEO_SEO_PLUGIN_DIR": str(target)}
+            proc = subprocess.run(
+                ["bash", str(REPO_ROOT / "install.sh"), "--dry-run"],
+                env=env,
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(proc.returncode, 0, proc.stderr + proc.stdout)
+            self.assertFalse(target.exists(), "--dry-run created the target directory!")
+
+    def test_uninstall_refuses_unsafe_and_unverified_dirs(self) -> None:
+        # Protected directory must be refused
+        proc_tmp = subprocess.run(
+            ["bash", str(REPO_ROOT / "uninstall.sh")],
+            env={**os.environ, "GEO_SEO_PLUGIN_DIR": "/tmp"},
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertNotEqual(proc_tmp.returncode, 0)
+
+        # Unrelated directory without geo-seo plugin.json must be refused and kept intact
+        with tempfile.TemporaryDirectory() as td:
+            marker = pathlib.Path(td) / "keep.txt"
+            marker.write_text("important", encoding="utf-8")
+            proc_unverified = subprocess.run(
+                ["bash", str(REPO_ROOT / "uninstall.sh")],
+                env={**os.environ, "GEO_SEO_PLUGIN_DIR": td},
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertNotEqual(proc_unverified.returncode, 0)
+            self.assertTrue(marker.exists(), "uninstall.sh deleted an unverified directory!")
 
 
 if __name__ == "__main__":

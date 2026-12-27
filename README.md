@@ -3,12 +3,26 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![CI](https://github.com/crewles/geo-seo-antigravity/actions/workflows/ci.yml/badge.svg)](https://github.com/crewles/geo-seo-antigravity/actions/workflows/ci.yml)
 [![Python 3.10+](https://img.shields.io/badge/Python-3.10+-3776AB.svg?logo=python&logoColor=white)](requirements.txt)
-[![Antigravity Plugin](https://img.shields.io/badge/Google%20Antigravity-Native%20Plugin-1B6EF3.svg)](#quick-install)
+[![Antigravity Plugin](https://img.shields.io/badge/Google%20Antigravity-Native%20Plugin-1B6EF3.svg)](#inspect--install-recommended)
+[![Security Policy](https://img.shields.io/badge/Security-SECURITY.md-2ea44f.svg)](SECURITY.md)
 [![Upstream](https://img.shields.io/badge/Port%20of-geo--seo--claude-orange.svg)](https://github.com/zubair-trabzada/geo-seo-claude)
 
 **GEO-first, SEO-supported.** Native **Google Antigravity** plugin port of [`zubair-trabzada/geo-seo-claude`](https://github.com/zubair-trabzada/geo-seo-claude) — built to audit and optimize websites for AI search engines (**ChatGPT, Claude, Perplexity, Gemini, Google AI Overviews, Bing Copilot**) alongside traditional technical SEO.
 
-Includes **16 skills**, **5 parallel subagents**, **7 Python CLI utilities**, JSON-LD schema templates, white-label config helpers, a CRM pipeline (CLI + Flask Web UI), and a **cross-platform PDF report generator** that works on Linux, macOS, and Windows without `pandoc` or macOS Chrome.
+Includes **16 skills**, **5 parallel subagents**, **7 Python CLI utilities**, JSON-LD schema templates, white-label config helpers, a localhost-only CRM pipeline (CLI + Flask Web UI), and a **cross-platform PDF report generator** that works on Linux, macOS, and Windows without `pandoc` or macOS Chrome.
+
+---
+
+## Security & Transparency at a Glance
+
+- **Zero hooks, zero MCP servers, zero sidecars, zero background daemons** — nothing runs unless you invoke it.
+- **Zero telemetry & zero API keys required** — no analytics, no phone-home requests.
+- **Zero edits outside one folder** — never touches `~/.gemini/config/config.json`, shell rc files, system Python, or `sudo`.
+- **Safe preview & minimal mode** — supports `./install.sh --dry-run` (no disk writes) and `./install.sh --no-venv` (zero Python packages downloaded).
+- **Hardened Python tools** — SSRF DNS+IP guard across redirects, offline sanitized Playwright PDF rendering, path-traversal guard + explicit `127.0.0.1` binding in the optional CRM Web UI.
+- **Verified removal** — `./uninstall.sh` refuses unsafe paths and verifies `plugin.json` contains `"name": "geo-seo"` before deleting anything (preserving `~/.geo-prospects/`).
+
+Read the full threat model, filesystem/network footprint table, and subagent permissions in **[SECURITY.md](SECURITY.md)**. Every dependency is documented in **[requirements.txt](requirements.txt)**.
 
 ---
 
@@ -21,44 +35,62 @@ Includes **16 skills**, **5 parallel subagents**, **7 Python CLI utilities**, JS
 | Tool mapping | `WebFetch` / `Bash` instructions | Adapted for `fetch_page.py`, `search_web`, `run_command` |
 | PDF reports | Requires `pandoc` + macOS Chrome path | Cross-platform Playwright Chromium pipeline (`generate_pdf_report.py`) — **no `pandoc` or macOS Chrome needed** |
 | PDF safety & formatting | Raw HTML/JS + `$$` corruption risk | HTML sanitization, offline Chromium route blocking, CSS `@page` escaping, literal `$$` preservation, task-list checkboxes (`☐`/`☑`), temp-file safety |
-| SSRF / Path Traversal | Unchecked sitemap/redirect fetches & PDF glob | DNS + IP SSRF guard on every redirect hop (`validate_public_http_url`), strict `is_relative_to` PDF guard, atomic JSON saves, XSS-escaped HTMX badges |
+| SSRF / Path Traversal | Unchecked sitemap/redirect fetches & PDF glob | DNS + IP SSRF guard on every redirect hop (`validate_public_http_url`), strict `is_relative_to` PDF guard, `127.0.0.1` bind, atomic JSON saves, XSS-escaped HTMX badges |
 | `robots.txt` & parsing | Case-sensitive UA, `O(N²)` tag scan | RFC 9309 case-insensitive `User-agent`, inline `#` comment stripping, `urljoin` relative `Sitemap:`, `O(N)` block parsing |
 | Updater (`geo-update`) | Overwrites `~/.claude/` silently | Safe diff-first workflow preserving Antigravity adaptations |
-| Tests & CI | Minimal | Automated `unittest` security & regression suite running in GitHub Actions |
+| Tests & CI | Minimal | Automated `unittest` security/transparency suite + `shellcheck` + installer smoke tests in GitHub Actions |
 
 ---
 
-## Quick Install
+## Inspect & Install (Recommended)
 
-### One-Command Install (Linux / macOS / Git Bash)
-
-```bash
-curl -fsSL https://raw.githubusercontent.com/crewles/geo-seo-antigravity/main/install.sh | bash
-```
-
-### Manual Install
+Review the code and preview every action before anything is written to disk:
 
 ```bash
-git clone https://github.com/crewles/geo-seo-antigravity.git
+git clone --depth 1 --branch v2.0.1 https://github.com/crewles/geo-seo-antigravity.git
 cd geo-seo-antigravity
+
+# Preview exactly what will be installed (zero disk writes)
+./install.sh --dry-run
+
+# Optional: verify tests before installing
+python3 -m unittest discover -s tests -v
+
+# Install with isolated .venv (system Python untouched)
 ./install.sh
 ```
 
-> Pass `--with-playwright` to install Playwright's Chromium browser automatically for PDF generation (`./install.sh --with-playwright`). If Chromium or Chrome is already installed locally (or in `~/.cache/ms-playwright/`), the installer detects and reuses it automatically.
+Other install modes:
 
-The installer:
-1. Checks `git` and Python 3.10+ (uses `uv` if available, otherwise stdlib `venv` + `pip`).
-2. Copies the plugin bundle to `~/.gemini/config/plugins/geo-seo/` (override with `GEO_SEO_PLUGIN_DIR`).
-3. Creates an isolated `.venv` and pins all script shebangs to it.
-4. Verifies `plugin.json`, 16 skills, 5 subagents, templates, and interpreter.
+| Flag | What it does |
+|---|---|
+| `--dry-run` | Prints target directory, copied items, and guarantees without touching disk |
+| `--no-venv` | Installs **only** Markdown skills, subagents, schemas, and templates (zero `pip` installs) |
+| `--with-playwright` | Also installs Playwright Chromium for PDF report generation |
+| `--skip-playwright` | Skips Chromium detection/prompt |
+| `--ref <tag>` | Pins the git tag/branch when running remotely outside a local checkout |
+
+<details>
+<summary>Quick remote install (optional — inspect <code>install.sh</code> first)</summary>
+
+```bash
+# Preview remote install without writing anything
+curl -fsSL https://raw.githubusercontent.com/crewles/geo-seo-antigravity/v2.0.1/install.sh | bash -s -- --dry-run --ref v2.0.1
+
+# Install pinned release v2.0.1
+curl -fsSL https://raw.githubusercontent.com/crewles/geo-seo-antigravity/v2.0.1/install.sh | bash -s -- --ref v2.0.1
+```
+
+</details>
 
 ### Uninstall
 
 ```bash
-./uninstall.sh
+./uninstall.sh --dry-run   # preview what will be removed
+./uninstall.sh             # removes only the verified geo-seo plugin folder
 ```
 
-Your prospect CRM data in `~/.geo-prospects/` is intentionally preserved.
+Your optional prospect CRM data in `~/.geo-prospects/` is intentionally preserved.
 
 ---
 
@@ -105,7 +137,7 @@ PLUGIN="$HOME/.gemini/config/plugins/geo-seo"
 "$PLUGIN/scripts/crm_dashboard.py"
 # options: --pipeline | --prospect PRO-001
 
-# Local Flask + HTMX CRM Web UI (opens http://127.0.0.1:5050)
+# Local Flask + HTMX CRM Web UI (strictly binds to http://127.0.0.1:5050)
 "$PLUGIN/scripts/webapp/app.py"
 ```
 
@@ -116,31 +148,11 @@ PLUGIN="$HOME/.gemini/config/plugins/geo-seo"
 ```text
 geo-seo-antigravity/
 ├── plugin.json                        # Antigravity plugin manifest
-├── install.sh / uninstall.sh          # Cross-platform installer (uses uv or venv)
-├── requirements.txt                   # Isolated Python dependencies
+├── SECURITY.md                        # Threat model, footprint & permissions
+├── install.sh / uninstall.sh          # Safe installer (--dry-run, --no-venv, --ref)
+├── requirements.txt                   # Annotated isolated Python dependencies
 ├── skills/                            # 16 Antigravity skills
-│   ├── geo/                           # Main orchestrator & router
-│   ├── geo-audit/                     # Full audit + 5 parallel subagent dispatch
-│   ├── geo-citability/                # Passage-level citation readiness scoring
-│   ├── geo-crawlers/                  # AI crawler access (robots.txt, Content-Signal)
-│   ├── geo-llmstxt/                   # llms.txt validation & generation
-│   ├── geo-brand-mentions/            # Wikipedia/Wikidata, Reddit, YouTube, LinkedIn
-│   ├── geo-platform-optimizer/        # ChatGPT, Perplexity, Google AIO, Gemini, Copilot
-│   ├── geo-schema/                    # JSON-LD detection, validation & generation
-│   ├── geo-technical/                 # Technical SEO, SSR, CWV, security headers
-│   ├── geo-content/                   # Content quality & E-E-A-T
-│   ├── geo-report/                    # Client-ready Markdown report
-│   ├── geo-report-pdf/                # Cross-platform Playwright PDF report
-│   ├── geo-prospect/                  # CRM-lite pipeline (~/.geo-prospects/)
-│   ├── geo-proposal/                  # Auto-generated client proposals
-│   ├── geo-compare/                   # Monthly delta tracking
-│   └── geo-update/                    # Safe upstream update checker
 ├── agents/                            # 5 parallel Antigravity subagents
-│   ├── geo-ai-visibility.md
-│   ├── geo-platform-analysis.md
-│   ├── geo-technical.md
-│   ├── geo-content.md
-│   └── geo-schema.md
 ├── scripts/                           # Hardened Python utilities
 │   ├── fetch_page.py                  # SSRF-safe fetcher + RFC 9309 robots.txt parser
 │   ├── citability_scorer.py           # Citability scoring engine
@@ -148,11 +160,11 @@ geo-seo-antigravity/
 │   ├── llmstxt_generator.py           # llms.txt validator/generator
 │   ├── generate_pdf_report.py         # Offline Playwright Chromium PDF generator
 │   ├── crm_dashboard.py               # Rich CLI dashboard
-│   └── webapp/app.py                  # Flask + HTMX CRM Web UI
+│   └── webapp/app.py                  # Localhost-only Flask + HTMX CRM Web UI
 ├── schema/                            # 6 JSON-LD templates
 ├── templates/                         # Styled HTML/CSS report templates
 ├── white-label/                       # White-label brand config helpers
-└── tests/                             # Security & regression unittest suite
+└── tests/                             # Security, transparency & regression tests
 ```
 
 ## Composite GEO Score Weights
@@ -171,6 +183,7 @@ geo-seo-antigravity/
 ## Development & Tests
 
 ```bash
+shellcheck install.sh uninstall.sh
 bash -n install.sh uninstall.sh
 python3 -m unittest discover -s tests -v
 ```
