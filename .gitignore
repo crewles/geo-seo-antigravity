@@ -1,0 +1,14 @@
+# Python / virtualenvs
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Generated audit outputs
+GEO-AUDIT-REPORT.md
+GEO-REPORT.pdf
+GEO-REPORT.html
+
+# OS / editor artifacts
+.DS_Store
+*.bak

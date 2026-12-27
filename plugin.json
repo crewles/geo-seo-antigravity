@@ -1,0 +1,17 @@
+{
+  "name": "geo-seo",
+  "displayName": "GEO-SEO Toolkit",
+  "version": "2.0.0",
+  "description": "GEO-first SEO audit toolkit for AI search engines (ChatGPT, Claude, Perplexity, Gemini, Google AI Overviews): full audits with 5 parallel subagents, citability scoring, AI crawler access, llms.txt, brand authority, JSON-LD schema, CRM pipeline, and styled PDF reports.",
+  "author": {
+    "name": "crewles (Antigravity port of Zubair Trabzada's geo-seo-claude)",
+    "url": "https://github.com/crewles"
+  },
+  "homepage": "https://github.com/crewles/geo-seo-antigravity",
+  "repository": "https://github.com/crewles/geo-seo-antigravity",
+  "suggestedPrompts": [
+    "Run a full GEO audit on https://example.com",
+    "Check AI crawler access and generate llms.txt for https://example.com",
+    "Score AI citability and audit JSON-LD schema for https://example.com"
+  ]
+}
